@@ -9,7 +9,7 @@ const HTML = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Event Agent</title>
+  <title>Catch-Up</title>
   <style>
     :root { --bg:#0b0f19; --card:#121826; --border:#232c43; --text:#e6ecf5; --muted:#8fa1bf; --accent:#6366f1; }
     * { box-sizing:border-box; }
@@ -34,7 +34,7 @@ const HTML = `<!DOCTYPE html>
 </head>
 <body>
   <div class="wrap">
-    <h1>Event Agent</h1>
+    <h1>Catch-Up</h1>
     <div class="sub">Hosted on Convex · Anchor Browser · Groq / Gemini · Supermemory · Treg · Sentry</div>
     <div class="panel">
       <form id="addForm">

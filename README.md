@@ -1,4 +1,6 @@
-# Event Agent
+# Catch-Up
+
+Live URL: https://successful-lapwing-835.convex.site
 
 BuildBreak Week 3 hackathon project: puts all your Luma, Meetup, and Eventbrite events (and any event link) in one list, merges duplicates, and flags double-bookings. Tap RSVP, cancel, or join waitlist, and an agent goes to the event's own site to do it for you.
 
