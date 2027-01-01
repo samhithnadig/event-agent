@@ -12,6 +12,7 @@ from app.config import settings
 from app.db import AgentRun, Event, EventSource, SessionLocal, get_db, init_db
 from app.services.agent import run_event_action
 from app.services.dedup import compute_conflicts, detect_platform, is_duplicate_event
+from app.services.scraper import scrape_event_metadata
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
@@ -32,6 +33,10 @@ class EventCreate(BaseModel):
 class EventActionRequest(BaseModel):
     action: Literal["rsvp", "cancel", "waitlist"]
     backend: Optional[Literal["mock", "boat", "anchor"]] = None
+
+
+class ImportUrlRequest(BaseModel):
+    url: str = Field(min_length=8, max_length=512)
 
 
 def _serialize_event(ev: Event, conflict_ids: list[int]) -> dict:
@@ -279,3 +284,62 @@ def resume_run(run_id: int, db: Session = Depends(get_db)):
         ev.status = "waitlist"
     db.commit()
     return {"run_id": run.id, "status": run.status, "event_status": ev.status, "summary": run.summary}
+
+
+@app.post("/api/events/import-url")
+def import_event_url(req: ImportUrlRequest, db: Session = Depends(get_db)):
+    meta = scrape_event_metadata(req.url)
+    payload = EventCreate(
+        title=meta["title"] or "Untitled Event",
+        url=meta["url"],
+        start_time=meta["start_time"],
+        end_time=meta["end_time"],
+        location=meta["location"],
+        description=meta["description"],
+        is_paid=meta["is_paid"],
+    )
+    res = create_or_merge_event(payload, db)
+    res["scraped"] = {
+        "title": payload.title,
+        "platform": meta["platform"],
+        "location": payload.location,
+        "is_paid": payload.is_paid,
+    }
+    return res
+
+
+@app.delete("/api/events/{event_id}")
+def delete_event(event_id: int, db: Session = Depends(get_db)):
+    ev = db.query(Event).filter(Event.id == event_id).first()
+    if not ev:
+        raise HTTPException(status_code=404, detail="Event not found")
+    db.delete(ev)
+    db.commit()
+    return {"deleted": True, "event_id": event_id}
+
+
+@app.get("/api/runs")
+def list_runs(limit: int = 20, db: Session = Depends(get_db)):
+    runs = (
+        db.query(AgentRun)
+        .options(selectinload(AgentRun.event))
+        .order_by(AgentRun.created_at.desc())
+        .limit(min(limit, 100))
+        .all()
+    )
+    return {
+        "runs": [
+            {
+                "id": r.id,
+                "event_id": r.event_id,
+                "event_title": r.event.title if r.event else "",
+                "action": r.action,
+                "backend": r.backend,
+                "status": r.status,
+                "summary": r.summary,
+                "live_url": r.live_url,
+                "created_at": r.created_at.isoformat(),
+            }
+            for r in runs
+        ]
+    }
