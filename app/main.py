@@ -13,6 +13,7 @@ from app.db import AgentRun, Event, EventSource, SessionLocal, get_db, init_db
 from app.services.agent import run_event_action
 from app.services.convex_sync import sync_to_convex
 from app.services.dedup import compute_conflicts, detect_platform, is_duplicate_event
+from app.services.memory import remember_event_action
 from app.services.scraper import scrape_event_metadata
 
 if settings.sentry_dsn:
@@ -172,6 +173,8 @@ def health():
         "has_anthropic_key": bool(settings.anthropic_api_key),
         "has_convex_url": bool(settings.convex_url),
         "has_sentry_dsn": bool(settings.sentry_dsn),
+        "has_supermemory_key": bool(settings.supermemory_api_key),
+        "has_treg_key": bool(settings.treg_api_key),
         "database_type": "postgres" if settings.database_url.startswith("postgres") else "sqlite",
     }
 
@@ -274,6 +277,7 @@ def trigger_action(event_id: int, req: EventActionRequest, db: Session = Depends
             "summary": run.summary,
         },
     )
+    remember_event_action("default-user", ev.title, run.action, run.status, ev.location or "")
     return {
         "run_id": run.id,
         "status": run.status,

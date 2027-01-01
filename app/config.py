@@ -17,6 +17,9 @@ class Settings:
 
     convex_url: str = os.getenv("CONVEX_URL", "")
     sentry_dsn: str = os.getenv("SENTRY_DSN", "")
+    supermemory_api_key: str = os.getenv("SUPERMEMORY_API_KEY", "")
+    treg_api_key: str = os.getenv("TREG_API_KEY", "")
+    treg_base_url: str = os.getenv("TREG_BASE_URL", "https://api.treg.to/v1")
 
 
 settings = Settings()
