@@ -14,30 +14,60 @@ class AgentExecutionResult:
     live_url: str = ""
 
 
-def _build_claude_plan(event_title: str, url: str, action: str) -> str:
-    """Ask Claude for a concise execution plan if ANTHROPIC_API_KEY is configured."""
-    if not settings.anthropic_api_key:
-        return f"Navigate to {url}, locate '{action}' button for '{event_title}', click, and verify confirmation state."
-    try:
-        from anthropic import Anthropic
+def _build_llm_plan(event_title: str, url: str, action: str) -> str:
+    """Generate a concise action & verification plan using Groq, Gemini, or Claude."""
+    prompt = (
+        f"You are a desktop browser agent performing '{action}' on event '{event_title}' at {url}. "
+        "Write a 1-sentence action & verification plan."
+    )
+    if settings.groq_api_key:
+        try:
+            with httpx.Client(timeout=15.0) as client:
+                r = client.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers={"Authorization": f"Bearer {settings.groq_api_key}"},
+                    json={
+                        "model": settings.groq_model,
+                        "max_tokens": 120,
+                        "messages": [{"role": "user", "content": prompt}],
+                    },
+                )
+                r.raise_for_status()
+                return r.json()["choices"][0]["message"]["content"].strip()
+        except Exception as exc:
+            return f"Navigate to {url}, perform '{action}', and verify confirmation (Groq fallback: {exc})."
 
-        client = Anthropic(api_key=settings.anthropic_api_key)
-        msg = client.messages.create(
-            model=settings.claude_model,
-            max_tokens=160,
-            messages=[
-                {
-                    "role": "user",
-                    "content": (
-                        f"You are a desktop browser agent performing '{action}' on event '{event_title}' at {url}. "
-                        "Write a 1-sentence action & verification plan."
-                    ),
-                }
-            ],
-        )
-        return msg.content[0].text.strip()
-    except Exception as exc:
-        return f"Navigate to {url}, perform '{action}', and verify confirmation (planner fallback: {exc})."
+    if settings.gemini_api_key:
+        try:
+            with httpx.Client(timeout=15.0) as client:
+                r = client.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{settings.gemini_model}:generateContent",
+                    params={"key": settings.gemini_api_key},
+                    json={"contents": [{"parts": [{"text": prompt}]}]},
+                )
+                r.raise_for_status()
+                return r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+        except Exception as exc:
+            return f"Navigate to {url}, perform '{action}', and verify confirmation (Gemini fallback: {exc})."
+
+    if settings.anthropic_api_key:
+        try:
+            from anthropic import Anthropic
+
+            client = Anthropic(api_key=settings.anthropic_api_key)
+            msg = client.messages.create(
+                model=settings.claude_model,
+                max_tokens=160,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            return msg.content[0].text.strip()
+        except Exception as exc:
+            return f"Navigate to {url}, perform '{action}', and verify confirmation (Claude fallback: {exc})."
+
+    return f"Navigate to {url}, locate '{action}' button for '{event_title}', click, and verify confirmation state."
+
+
+_build_claude_plan = _build_llm_plan
 
 
 def _run_mock_agent(event_title: str, url: str, action: str, is_paid: bool) -> AgentExecutionResult:
