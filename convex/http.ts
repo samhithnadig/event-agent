@@ -12,7 +12,7 @@ const HTML = `<!DOCTYPE html>
   <title>Catch-Up — every event in one list</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Mona+Sans:ital,wdth,wght@0,75..125,200..900;1,75..125,200..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #9fd8f4;
@@ -42,7 +42,7 @@ const HTML = `<!DOCTYPE html>
       margin: 0;
       background: var(--bg);
       color: var(--ink);
-      font: 450 1rem/1.5 "Mona Sans", system-ui, -apple-system, sans-serif;
+      font: 450 1rem/1.55 "Inter", system-ui, -apple-system, sans-serif;
       min-height: 100svh;
       display: flex;
       flex-direction: column;
@@ -102,11 +102,11 @@ const HTML = `<!DOCTYPE html>
     }
     h1 {
       margin: 0 0 14px;
-      font-size: clamp(2.6rem, 6.2vw, 4.8rem);
-      font-weight: 900;
-      font-stretch: 75%;
-      line-height: 0.9;
-      letter-spacing: -0.025em;
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      font-size: clamp(2.4rem, 5.5vw, 4.2rem);
+      font-weight: 700;
+      line-height: 1.02;
+      letter-spacing: -0.03em;
     }
     .lede {
       font-size: 1.12rem;
@@ -151,7 +151,7 @@ const HTML = `<!DOCTYPE html>
       border-radius: 27px;
       padding: 0 24px;
       min-height: 46px;
-      font: 750 0.98rem/1 "Mona Sans", system-ui, sans-serif;
+      font: 600 0.95rem/1 "Inter", system-ui, sans-serif;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -201,10 +201,11 @@ const HTML = `<!DOCTYPE html>
     }
     .ev-title {
       margin: 0 0 4px;
-      font-size: 1.32rem;
-      font-weight: 850;
-      font-stretch: 85%;
-      line-height: 1.15;
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      font-size: 1.28rem;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.015em;
     }
     .ev-meta {
       color: var(--soft);
