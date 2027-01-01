@@ -11,8 +11,13 @@ from sqlalchemy.orm import Session, selectinload
 from app.config import settings
 from app.db import AgentRun, Event, EventSource, SessionLocal, get_db, init_db
 from app.services.agent import run_event_action
+from app.services.convex_sync import sync_to_convex
 from app.services.dedup import compute_conflicts, detect_platform, is_duplicate_event
 from app.services.scraper import scrape_event_metadata
+
+if settings.sentry_dsn:
+    import sentry_sdk
+    sentry_sdk.init(dsn=settings.sentry_dsn, traces_sample_rate=0.2)
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
@@ -163,9 +168,11 @@ def health():
     return {
         "status": "ok",
         "backend": settings.agent_backend,
-        "has_anthropic_key": bool(settings.anthropic_api_key),
-        "has_boat_key": bool(settings.boat_api_key),
         "has_anchor_key": bool(settings.anchor_api_key),
+        "has_anthropic_key": bool(settings.anthropic_api_key),
+        "has_convex_url": bool(settings.convex_url),
+        "has_sentry_dsn": bool(settings.sentry_dsn),
+        "database_type": "postgres" if settings.database_url.startswith("postgres") else "sqlite",
     }
 
 
@@ -255,6 +262,18 @@ def trigger_action(event_id: int, req: EventActionRequest, db: Session = Depends
 
     db.commit()
     db.refresh(run)
+    sync_to_convex(
+        "runs:record",
+        {
+            "runId": run.id,
+            "eventId": ev.id,
+            "eventTitle": ev.title,
+            "action": run.action,
+            "backend": run.backend,
+            "status": run.status,
+            "summary": run.summary,
+        },
+    )
     return {
         "run_id": run.id,
         "status": run.status,
