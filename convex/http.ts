@@ -9,63 +9,319 @@ const HTML = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Catch-Up</title>
+  <title>Catch-Up — every event in one list</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mona+Sans:ital,wdth,wght@0,75..125,200..900;1,75..125,200..900&display=swap" rel="stylesheet">
   <style>
-    :root { --bg:#0b0f19; --card:#121826; --border:#232c43; --text:#e6ecf5; --muted:#8fa1bf; --accent:#6366f1; }
-    * { box-sizing:border-box; }
-    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
-    .wrap { max-width:960px; margin:0 auto; padding:28px 20px 60px; }
-    h1 { margin:0 0 6px; font-size:1.6rem; }
-    .sub { color:var(--muted); font-size:0.9rem; margin-bottom:20px; }
-    .panel,.card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:14px; }
-    .card.conflict { border-color:#f59e0b; }
-    form { display:grid; grid-template-columns:2fr 2fr 1.5fr auto; gap:10px; }
-    @media (max-width:760px){ form { grid-template-columns:1fr; } }
-    input,select,button { font:inherit; border-radius:8px; border:1px solid var(--border); padding:9px 11px; background:#0d1322; color:var(--text); }
-    button { cursor:pointer; background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
-    button.sec { background:transparent; border-color:var(--border); }
-    .badges { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; }
-    .badge { font-size:0.74rem; padding:2px 8px; border-radius:6px; background:#1c253d; color:#c7d2fe; text-transform:uppercase; }
-    .badge.conflict { background:rgba(245,158,11,.2); color:#fcd34d; }
-    .badge.rsvped { background:rgba(34,197,94,.2); color:#86efac; }
-    .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
-    .toast { color:#86efac; font-size:0.85rem; margin-top:8px; min-height:1.2em; }
+    :root {
+      --bg: #ffc4d6;
+      --ink: #2a0610;
+      --soft: #743a4b;
+      --line: #2a061026;
+      --card: #ffffff;
+      --field: #ffffff;
+      --yellow: #ffd91f;
+      --red: #e4102e;
+      --red-deep: #b80a22;
+      --ok: #16a34a;
+      --side: max(20px, 5vw);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #2f0512;
+        --ink: #ffe3ea;
+        --soft: #dfa3b4;
+        --line: #ffe3ea2e;
+        --card: #470c1f;
+        --field: #1f030b;
+      }
+    }
+    * { box-sizing: border-box; min-width: 0; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 450 1rem/1.5 "Mona Sans", system-ui, -apple-system, sans-serif;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+    }
+    header.top {
+      padding: 20px var(--side);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      font-size: 1.5rem;
+      font-weight: 900;
+      font-stretch: 78%;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--red);
+      display: inline-block;
+    }
+    .stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--card);
+      border: 2px solid var(--ink);
+      color: var(--ink);
+    }
+    .pill.warn {
+      background: var(--yellow);
+      color: #2a0610;
+    }
+    main {
+      flex: 1;
+      padding: clamp(32px, 5vw, 64px) var(--side) 72px;
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(2.6rem, 6.2vw, 4.8rem);
+      font-weight: 900;
+      font-stretch: 75%;
+      line-height: 0.9;
+      letter-spacing: -0.025em;
+    }
+    .lede {
+      font-size: 1.12rem;
+      color: var(--soft);
+      max-width: 58ch;
+      margin: 0 0 28px;
+      font-weight: 500;
+    }
+    .oneline {
+      background: #ffffff;
+      border: 2px solid var(--ink);
+      border-radius: 34px;
+      padding: 6px;
+      display: grid;
+      grid-template-columns: 1.4fr 1.6fr 1.1fr auto;
+      gap: 6px;
+      box-shadow: 0 14px 34px -14px #2a061066;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 820px) {
+      .oneline {
+        grid-template-columns: 1fr;
+        border-radius: 20px;
+        padding: 10px;
+      }
+    }
+    .oneline input {
+      border: 0;
+      background: transparent;
+      color: #2a0610;
+      font: inherit;
+      font-weight: 500;
+      padding: 12px 16px;
+      border-radius: 28px;
+      outline: none;
+    }
+    .oneline input::placeholder { color: #743a4b; opacity: 0.85; }
+    .btn {
+      background: var(--red);
+      color: #ffffff;
+      border: 0;
+      border-radius: 27px;
+      padding: 0 24px;
+      min-height: 46px;
+      font: 750 0.98rem/1 "Mona Sans", system-ui, sans-serif;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+    }
+    .btn:hover { background: var(--red-deep); }
+    .btn.sec {
+      background: transparent;
+      color: var(--ink);
+      border: 2px solid var(--ink);
+    }
+    .btn.sec:hover {
+      background: var(--ink);
+      color: var(--bg);
+    }
+    .btn.sm {
+      min-height: 38px;
+      padding: 0 18px;
+      font-size: 0.9rem;
+    }
+    .toast {
+      min-height: 1.4em;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--ink);
+      margin-bottom: 24px;
+    }
+    .grid {
+      display: grid;
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 18px;
+      padding: 20px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .card.conflict {
+      box-shadow: 0 0 0 3px var(--yellow);
+    }
+    .ev-title {
+      margin: 0 0 4px;
+      font-size: 1.32rem;
+      font-weight: 850;
+      font-stretch: 85%;
+      line-height: 1.15;
+    }
+    .ev-meta {
+      color: var(--soft);
+      font-size: 0.94rem;
+      font-weight: 550;
+    }
+    .badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .badge {
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--ink);
+      background: transparent;
+      color: var(--ink);
+    }
+    .badge.rsvped {
+      background: var(--ink);
+      color: var(--bg);
+    }
+    .badge.conflict {
+      background: var(--yellow);
+      color: #2a0610;
+      border-color: #2a0610;
+    }
+    .badge.paid {
+      background: var(--red);
+      color: #ffffff;
+      border-color: var(--red);
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .site-link {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--ink);
+      text-decoration-color: var(--red);
+      text-underline-offset: 4px;
+      text-decoration-thickness: 2px;
+      margin-left: 6px;
+    }
+    footer.bottom {
+      background: #2a0610;
+      color: #ffc4d6;
+      padding: 22px var(--side);
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>Catch-Up</h1>
-    <div class="sub">Hosted on Convex · Anchor Browser · Groq / Gemini · Supermemory · Treg · Sentry</div>
-    <div class="panel">
-      <form id="addForm">
-        <input id="title" placeholder="Event title" required />
-        <input id="url" placeholder="https://lu.ma/..., meetup.com/..., eventbrite.com/..." required />
-        <input id="start" type="datetime-local" required />
-        <button type="submit">Add / Merge</button>
-      </form>
-      <div class="toast" id="toast"></div>
-    </div>
-    <div id="events"></div>
-  </div>
+  <header class="top">
+    <a class="brand" href="/"><span class="brand-dot"></span>Catch-Up</a>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <main>
+    <h1>Every Luma, Meetup &amp; Eventbrite in one list.</h1>
+    <p class="lede">Merges duplicates, flags double-bookings, and runs RSVPs through your Anchor Browser desktop. Only pings you for payments, CAPTCHAs, or expired logins.</p>
+
+    <form class="oneline" id="addForm">
+      <input id="title" placeholder="Event title" required />
+      <input id="url" placeholder="https://lu.ma/..., meetup.com/..., eventbrite.com/..." required />
+      <input id="start" type="datetime-local" required />
+      <button class="btn" type="submit">Add / Merge</button>
+    </form>
+    <div class="toast" id="toast"></div>
+
+    <div class="grid" id="events"></div>
+  </main>
+
+  <footer class="bottom">
+    <span>Catch-Up · BuildBreak Week 3</span>
+    <span>Convex · Anchor Browser · Groq / Gemini · Supermemory · Treg · Sentry</span>
+  </footer>
+
   <script>
     const fmt = (s) => new Date(s).toLocaleString([], { weekday:"short", month:"short", day:"numeric", hour:"2-digit", minute:"2-digit" });
     async function load() {
       const res = await fetch("/api/events");
       const data = await res.json();
+      const conflictCount = data.events.filter(e => e.conflicts.length > 0).length / 2;
+      document.getElementById("stats").innerHTML = \`
+        <span class="pill">\${data.events.length} events</span>
+        <span class="pill \${conflictCount ? 'warn' : ''}">\${Math.floor(conflictCount)} double-booking\${conflictCount === 1 ? '' : 's'}</span>
+      \`;
       document.getElementById("events").innerHTML = data.events.map(ev => \`
         <div class="card \${ev.conflicts.length ? 'conflict' : ''}">
-          <strong>\${ev.title}</strong>
-          <div style="color:#8fa1bf;font-size:.86rem">\${fmt(ev.startTime)} – \${fmt(ev.endTime)}\${ev.location ? ' · ' + ev.location : ''}</div>
-          <div class="badges">
-            <span class="badge">\${ev.primaryPlatform}</span>
-            <span class="badge \${ev.status==='rsvped'?'rsvped':''}">\${ev.status}</span>
-            \${ev.isPaid ? '<span class="badge conflict">Paid</span>' : ''}
-            \${ev.conflicts.length ? '<span class="badge conflict">Double-booked</span>' : ''}
+          <div>
+            <h3 class="ev-title">\${ev.title}</h3>
+            <div class="ev-meta">\${fmt(ev.startTime)} – \${fmt(ev.endTime)}\${ev.location ? ' · ' + ev.location : ''}</div>
+            <div class="badges">
+              <span class="badge">\${ev.primaryPlatform}</span>
+              <span class="badge \${ev.status==='rsvped'?'rsvped':''}">\${ev.status}</span>
+              \${ev.isPaid ? '<span class="badge paid">Paid</span>' : ''}
+              \${ev.conflicts.length ? '<span class="badge conflict">Double-booked</span>' : ''}
+            </div>
           </div>
           <div class="actions">
-            <button onclick="act('\${ev._id}','rsvp')">RSVP</button>
-            <button class="sec" onclick="act('\${ev._id}','waitlist')">Waitlist</button>
-            <button class="sec" onclick="act('\${ev._id}','cancel')">Cancel</button>
+            <button class="btn sm" onclick="act('\${ev._id}','rsvp')">RSVP</button>
+            <button class="btn sm sec" onclick="act('\${ev._id}','waitlist')">Waitlist</button>
+            <button class="btn sm sec" onclick="act('\${ev._id}','cancel')">Cancel</button>
+            <a class="site-link" href="\${ev.primaryUrl}" target="_blank" rel="noreferrer">Open ↗</a>
           </div>
         </div>
       \`).join("");
@@ -92,7 +348,7 @@ const HTML = `<!DOCTYPE html>
         }),
       });
       const d = await res.json();
-      document.getElementById("toast").textContent = d.merged ? "Merged into existing event!" : "Added event!";
+      document.getElementById("toast").textContent = d.merged ? "Merged into existing event." : "Added event.";
       e.target.reset();
       await load();
     };
