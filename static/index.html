@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Event Agent</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #121826;
+      --border: #232c43;
+      --text: #e6ecf5;
+      --muted: #8fa1bf;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 28px 20px 60px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+    h1 { margin: 0; font-size: 1.6rem; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+    .stats { display: flex; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .pill.warn { border-color: rgba(245, 158, 11, 0.5); color: #fcd34d; }
+    .pill.ok { border-color: rgba(34, 197, 94, 0.5); color: #86efac; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    form.add-form { display: grid; grid-template-columns: 2fr 2fr 1.5fr auto; gap: 10px; align-items: center; }
+    @media (max-width: 760px) { form.add-form { grid-template-columns: 1fr; } }
+    input, select, button {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 9px 11px;
+      background: #0d1322;
+      color: var(--text);
+    }
+    button {
+      cursor: pointer;
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+      font-weight: 600;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary { background: transparent; border-color: var(--border); color: var(--text); font-weight: 500; }
+    button.secondary:hover { background: #1a2236; }
+    button.danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .card.conflict { border-color: rgba(245, 158, 11, 0.7); }
+    .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .title { font-size: 1.08rem; font-weight: 650; margin: 0 0 4px; }
+    .meta { color: var(--muted); font-size: 0.86rem; }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .badge {
+      font-size: 0.74rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #1c253d;
+      color: #c7d2fe;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .badge.conflict { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .badge.rsvped { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+    .badge.paid { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+    .run-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #0d1322;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .run-box.needs { border-color: rgba(245, 158, 11, 0.6); color: #fde68a; }
+    .toolbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; }
+    .toast { font-size: 0.85rem; color: #86efac; min-height: 1.2em; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Event Agent</h1>
+        <div class="sub">Luma, Meetup &amp; Eventbrite unified · merges duplicates · flags double-bookings · runs on Boat / Anchor</div>
+      </div>
+      <div class="stats" id="stats"></div>
+    </header>
+
+    <div class="panel">
+      <div class="toolbar">
+        <strong>Add Event Link</strong>
+        <label class="meta">
+          Agent Backend:
+          <select id="backendSelect">
+            <option value="mock">Mock (local demo)</option>
+            <option value="boat">Boat (cloud desktop)</option>
+            <option value="anchor">Anchor Browser (credits)</option>
+          </select>
+        </label>
+      </div>
+      <form class="add-form" id="addForm">
+        <input id="titleInput" placeholder="Event title (e.g. AI Builders Demo Night)" required />
+        <input id="urlInput" placeholder="https://lu.ma/..., meetup.com/..., eventbrite.com/..." required />
+        <input id="startInput" type="datetime-local" required />
+        <button type="submit">Add / Merge</button>
+      </form>
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <div id="events"></div>
+  </div>
+
+  <script>
+    const fmt = (iso) => new Date(iso).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+    async function loadEvents() {
+      const res = await fetch("/api/events");
+      const data = await res.json();
+      document.getElementById("stats").innerHTML = `
+        <span class="pill ok">${data.events.length} events</span>
+        <span class="pill">${data.merged_source_count} merged duplicates</span>
+        <span class="pill ${data.conflict_count ? 'warn' : ''}">${data.conflict_count} double-booking${data.conflict_count === 1 ? '' : 's'}</span>
+      `;
+      const container = document.getElementById("events");
+      container.innerHTML = data.events.map((ev) => {
+        const hasConflict = ev.conflict_ids.length > 0;
+        const r = ev.latest_run;
+        const needsHuman = r && ["needs_payment", "needs_captcha", "needs_login"].includes(r.status);
+        return `
+          <div class="card ${hasConflict ? 'conflict' : ''}">
+            <div class="row">
+              <div>
+                <h3 class="title">${ev.title}</h3>
+                <div class="meta">${fmt(ev.start_time)} – ${fmt(ev.end_time)}${ev.location ? ' · ' + ev.location : ''}</div>
+                <div class="badges">
+                  ${ev.sources.map((s) => `<span class="badge">${s.platform}</span>`).join("")}
+                  <span class="badge ${ev.status === 'rsvped' ? 'rsvped' : ''}">${ev.status}</span>
+                  ${ev.is_paid ? `<span class="badge paid">Paid</span>` : ""}
+                  ${hasConflict ? `<span class="badge conflict">Double-booked</span>` : ""}
+                </div>
+              </div>
+              <a href="${ev.primary_url}" target="_blank" rel="noreferrer" class="meta">Open site ↗</a>
+            </div>
+            <div class="actions">
+              <button onclick="runAction(${ev.id}, 'rsvp')">RSVP</button>
+              <button class="secondary" onclick="runAction(${ev.id}, 'waitlist')">Join Waitlist</button>
+              <button class="danger" onclick="runAction(${ev.id}, 'cancel')">Cancel</button>
+            </div>
+            ${r ? `
+              <div class="run-box ${needsHuman ? 'needs' : ''}">
+                <span><strong>${r.backend} · ${r.status}:</strong> ${r.summary}</span>
+                ${needsHuman ? `<button onclick="resumeRun(${r.id})">Resume</button>` : ""}
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function runAction(eventId, action) {
+      const backend = document.getElementById("backendSelect").value;
+      const toast = document.getElementById("toast");
+      toast.textContent = `Running ${action} via ${backend}...`;
+      const res = await fetch(`/api/events/${eventId}/action`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, backend }),
+      });
+      const data = await res.json();
+      toast.textContent = `[${data.backend}] ${data.status}: ${data.summary}`;
+      await loadEvents();
+    }
+
+    async function resumeRun(runId) {
+      const res = await fetch(`/api/runs/${runId}/resume`, { method: "POST" });
+      const data = await res.json();
+      document.getElementById("toast").textContent = data.summary;
+      await loadEvents();
+    }
+
+    document.getElementById("addForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        title: document.getElementById("titleInput").value.trim(),
+        url: document.getElementById("urlInput").value.trim(),
+        start_time: document.getElementById("startInput").value,
+      };
+      const res = await fetch("/api/events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      document.getElementById("toast").textContent = data.message;
+      e.target.reset();
+      await loadEvents();
+    });
+
+    // Default datetime input to 2 days from now
+    const d = new Date(Date.now() + 2 * 86400000);
+    d.setMinutes(0, 0, 0);
+    document.getElementById("startInput").value = d.toISOString().slice(0, 16);
+    loadEvents();
+  </script>
+</body>
+</html>
