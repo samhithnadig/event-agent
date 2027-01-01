@@ -15,26 +15,26 @@ const HTML = `<!DOCTYPE html>
   <link href="https://fonts.googleapis.com/css2?family=Mona+Sans:ital,wdth,wght@0,75..125,200..900;1,75..125,200..900&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #ffc4d6;
-      --ink: #2a0610;
-      --soft: #743a4b;
-      --line: #2a061026;
+      --bg: #9fd8f4;
+      --ink: #062238;
+      --soft: #1f4e73;
+      --line: #06223826;
       --card: #ffffff;
       --field: #ffffff;
       --yellow: #ffd91f;
-      --red: #e4102e;
-      --red-deep: #b80a22;
+      --red: #0062cc;
+      --red-deep: #004999;
       --ok: #16a34a;
       --side: max(20px, 5vw);
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #2f0512;
-        --ink: #ffe3ea;
-        --soft: #dfa3b4;
-        --line: #ffe3ea2e;
-        --card: #470c1f;
-        --field: #1f030b;
+        --bg: #07263d;
+        --ink: #dff4ff;
+        --soft: #96c7e6;
+        --line: #dff4ff2e;
+        --card: #0c3654;
+        --field: #041826;
       }
     }
     * { box-sizing: border-box; min-width: 0; }
@@ -258,8 +258,8 @@ const HTML = `<!DOCTYPE html>
       margin-left: 6px;
     }
     footer.bottom {
-      background: #2a0610;
-      color: #ffc4d6;
+      background: #062238;
+      color: #9fd8f4;
       padding: 22px var(--side);
       font-size: 0.9rem;
       display: flex;
